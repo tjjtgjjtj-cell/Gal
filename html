@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galeri Proteksi Privasi</title>
+    <!-- Tailwind CSS untuk UI Modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+
+    <!-- ================= NAVBAR ================= -->
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center shadow-md">
+        <h1 class="text-xl font-bold tracking-wide text-teal-400">🔒 My Private Gallery</h1>
+        <div class="flex space-x-3">
+            <button id="navGalleryBtn" onclick="switchTab('gallery')" class="hidden px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-medium transition">🖼️ Lihat Galeri</button>
+            <button onclick="openSettings()" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-sm font-medium transition">⚙️ Pengaturan</button>
+        </div>
+    </nav>
+
+    <!-- ================= LAYAR KUNCI (LOCK SCREEN) ================= -->
+    <div id="lockScreen" class="hidden flex flex-col items-center justify-center pt-24 px-4">
+        <div class="bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-700 max-w-sm w-full text-center">
+            <div class="text-4xl mb-4">🔒</div>
+            <h2 class="text-xl font-bold text-slate-200 mb-2">Galeri Terkunci</h2>
+            <p class="text-slate-400 text-xs mb-6">Aplikasi dalam mode privat. Silakan masukkan password untuk mengakses foto.</p>
+            <input type="password" id="unlockPasswordInput" placeholder="Masukkan password..." 
+                class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-center mb-4 text-white">
+            <button onclick="tryUnlockGallery()" 
+                class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 rounded-lg shadow transition">
+                Buka Kunci
+            </button>
+            <p id="lockErrorMsg" class="text-red-400 text-xs mt-3 hidden">⚠️ Password salah!</p>
+        </div>
+    </div>
+
+    <!-- ================= TAB UTAMA: GALERI FOTO ================= -->
+    <main id="galleryTab" class="max-w-6xl mx-auto px-6 py-10 hidden">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h2 class="text-2xl font-bold">Koleksi Foto & Video</h2>
+                <p class="text-slate-400 text-sm mt-1">Status saat ini: <span id="statusBadge" class="px-2 py-0.5 rounded text-xs font-bold"></span></p>
+            </div>
+            
+            <!-- Input file tersembunyi untuk memilih media asli dari galeri HP -->
+            <input type="file" id="galleryInput" accept="image/*,video/*" class="hidden" onchange="prosesFileGaleri(event)">
+            
+            <button onclick="pemicuInputGaleri()" class="bg-teal-600 hover:bg-teal-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow-md">
+                ➕ Ambil dari Galeri
+            </button>
+        </div>
+
+        <!-- Grid Foto & Video -->
+        <div id="photoGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </main>
+
+    <!-- ================= TAB UTAMA: PENGATURAN PRIVASI & PW ================= -->
+    <main id="settingsTab" class="max-w-xl mx-auto px-6 py-10 hidden">
+        <div class="bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-700">
+            <h2 class="text-2xl font-bold text-slate-100 mb-6 flex items-center">⚙️ Pengaturan Keamanan</h2>
+            
+            <div class="space-y-6">
+                <!-- Pilihan Mode Privasi -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Mode Privasi Galeri</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="flex flex-col p-4 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer hover:border-teal-500 transition items-center text-center">
+                            <input type="radio" name="privacyMode" value="public" id="modePublic" class="mb-2 accent-teal-500" onchange="toggleSettingsUI()">
+                            <span class="font-bold text-sm text-slate-200">🔓 Tidak Private (Publik)</span>
+                            <span class="text-slate-500 text-[10px] mt-1">Dapat diakses langsung oleh siapa saja tanpa password.</span>
+                        </label>
+                        <label class="flex flex-col p-4 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer hover:border-teal-500 transition items-center text-center">
+                            <input type="radio" name="privacyMode" value="private" id="modePrivate" class="mb-2 accent-teal-500" onchange="toggleSettingsUI()">
+                            <span class="font-bold text-sm text-slate-200">🔒 Private (Diproteksi)</span>
+                            <span class="text-slate-500 text-[10px] mt-1">Galeri akan dikunci menggunakan password keamanan.</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Input Mengubah Password -->
+                <div id="passwordSection" class="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-4">
+                    <h3 class="text-sm font-bold text-teal-400">Manajemen Password Galeri</h3>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Password Baru</label>
+                        <input type="password" id="newPasswordInput" placeholder="Masukkan password baru..." 
+                            class="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500 text-sm text-white">
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="pt-4 flex space-x-3">
+                    <button onclick="saveSettings()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-lg text-sm shadow transition">Simpan Pengaturan</button>
+                    <button onclick="cancelSettings()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-4 py-2.5 rounded-lg text-sm transition">Batal</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= LIGHTBOX PREVIEW MODAL ================= -->
+    <div id="lightbox" class="fixed inset-0 bg-black/95 hidden z-50 flex items-center justify-center p-4" onclick="closeLightbox()">
+        <button class="absolute top-4 right-4 text-white text-3xl font-bold">&times;</button>
+        <img id="lightboxImg" src="" alt="Full Preview" class="max-w-full max-h-[85vh] rounded shadow-2xl">
+    </div>
+
+    <!-- ================= LOGIKA JAVASCRIPT UTAMA ================= -->
+    <script>
+        // Data default foto awal jika galeri masih baru kosong
+        let defaultPhotos = [
+            { id: 1, title: "Gunung Pagi Hari", url: "https://picsum.photos/id/10/600/400", isVideo: false },
+            { id: 2, title: "Hutan Tropis", url: "https://picsum.photos/id/11/600/400", isVideo: false },
+            { id: 3, title: "Kamera Vintage", url: "https://picsum.photos/id/250/600/400", isVideo: false }
+        ];
+
+        let photos = JSON.parse(localStorage.getItem('gallery_photos')) || defaultPhotos;
+        let isSessionAuthenticated = false; 
+
+        function initApp() {
+            if (localStorage.getItem('gallery_private') === null) {
+                localStorage.setItem('gallery_private', 'false'); // Bawaan awal: Publik
+                localStorage.setItem('gallery_password', '1234');  // Password bawaan awal
+            }
+            renderPhotos();
+            checkAccess();
+        }
+
+        function checkAccess() {
+            const isPrivate = localStorage.getItem('gallery_private') === 'true';
+            
+            if (isPrivate && !isSessionAuthenticated) {
+                document.getElementById('lockScreen').classList.remove('hidden');
+                document.getElementById('galleryTab').classList.add('hidden');
+                document.getElementById('settingsTab').classList.add('hidden');
+                document.getElementById('navGalleryBtn').classList.add('hidden');
+            } else {
+                document.getElementById('lockScreen').classList.add('hidden');
+                document.getElementById('galleryTab').classList.remove('hidden');
+                document.getElementById('settingsTab').classList.add('hidden');
+                
+                const badge = document.getElementById('statusBadge');
+                if (isPrivate) {
+                    badge.textContent = "🔒 PRIVATE (BERPASSWORD)";
+                    badge.className = "px-2 py-0.5 rounded text-xs font-bold bg-red-900/50 text-red-300 border border-red-700";
+                    document.getElementById('navGalleryBtn').classList.remove('hidden');
+                } else {
+                    badge.textContent = "🔓 TIDAK PRIVATE (PUBLIK)";
+                    badge.className = "px-2 py-0.5 rounded text-xs font-bold bg-green-900/50 text-green-300 border border-green-700";
+                    document.getElementById('navGalleryBtn').classList.add('hidden');
+                }
+            }
+        }
+
+        function tryUnlockGallery() {
+            const inputPw = document.getElementById('unlockPasswordInput').value;
+            const savedPw = localStorage.getItem('gallery_password');
+
+            if (inputPw === savedPw) {
+                isSessionAuthenticated = true;
+                document.getElementById('lockErrorMsg').classList.add('hidden');
+                document.getElementById('unlockPasswordInput').value = '';
+                checkAccess();
+            } else {
+                document.getElementById('lockErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        function openSettings() {
+            const isPrivate = localStorage.getItem('gallery_private') === 'true';
+            if (isPrivate && !isSessionAuthenticated) {
+                alert('Silakan masukkan password galeri terlebih dahulu untuk mengakses menu pengaturan!');
+                return;
+            }
+
+            if (isPrivate) {
+                document.getElementById('modePrivate').checked = true;
+            } else {
+                document.getElementById('modePublic').checked = true;
+            }
+
+            document.getElementById('newPasswordInput').value = localStorage.getItem('gallery_password');
+            document.getElementById('galleryTab').classList.add('hidden');
+            document.getElementById('settingsTab').classList.remove('hidden');
+            if (isPrivate) document.getElementById('navGalleryBtn').classList.remove('hidden');
+            
+            toggleSettingsUI();
+        }
+
+        function toggleSettingsUI() {
+            const isPrivateSelected = document.getElementById('modePrivate').checked;
+            const pwSection = document.getElementById('passwordSection');
+            if (isPrivateSelected) {
+                pwSection.classList.remove('opacity-40', 'pointer-events-none');
+            } else {
+                pwSection.classList.add('opacity-40', 'pointer-events-none');
+            }
+        }
+
+        function saveSettings() {
+            const isPrivateSelected = document.getElementById('modePrivate').checked;
+            const newPassword = document.getElementById('newPasswordInput').value.trim();
+
+            if (isPrivateSelected && newPassword === "") {
+                alert("Password baru tidak boleh kosong!");
+                return;
+            }
+
+            localStorage.setItem('gallery_private', isPrivateSelected ? 'true' : 'false');
+            if (isPrivateSelected) {
+                localStorage.setItem('gallery_password', newPassword);
+            } else {
+                isSessionAuthenticated = false; 
+            }
+
+            alert("Pengaturan privasi berhasil diperbarui!");
+            checkAccess();
+        }
+
+        function switchTab(tab) {
+            if (tab === 'gallery') checkAccess();
+        }
+
+        function cancelSettings() {
+            checkAccess();
+        }
+
+        // --- SISTEM PENGAMBILAN FILE DARI GALERI NYATA ---
+
+        // Fungsi memicu klik input file tersembunyi
+        function pemicuInputGaleri() {
+            document.getElementById('galleryInput').click();
+        }
+
+        // Fungsi memproses file (Foto/Video) asli perangkat
+        function prosesFileGaleri(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const fileReader = new FileReader();
+            
+            // Konversi ke Base64 agar tersimpan di LocalStorage
+            fileReader.onload = function(e) {
+                const fileUrl = e.target.result;
+                const isVideo = file.type.startsWith('video/');
+                
+                const judulAplikasi = prompt("Masukkan nama/deskripsi untuk file ini:", file.name);
+                if (judulAplikasi === null) return; // Batalkan jika menekan batal
+
+                photos.push({
+                    id: Date.now(),
+                    title: judulAplikasi || "Tanpa Judul",
+                    url: fileUrl,
+                    isVideo: isVideo
+                });
+
+                localStorage.setItem('gallery_photos', JSON.stringify(photos));
+                renderPhotos();
+                
+                // Reset input file agar file yang sama bisa dipilih kembali nanti
+                document.getElementById('galleryInput').value = '';
+            };
+
+            fileReader.readAsDataURL(file);
+        }
+
+        // Merender tampilan ke grid (Mendukung Foto dan Video player)
+        function renderPhotos() {
+            const grid = document.getElementById('photoGrid');
+            grid.innerHTML = '';
+
+            if (photos.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-500">Galeri kosong. Silakan tambah foto atau video baru!</div>`;
+                return;
+            }
+
+            photos.forEach(item => {
+                const divBox = document.createElement('div');
+                divBox.className = "bg-slate-800 rounded-xl overflow-hidden border border-slate-700 shadow-md group hover:border-teal-500 transition duration-200 flex flex-col justify-between";
+                
+                let mediaHTML = '';
+                if (item.isVideo) {
+                    mediaHTML = `
+                        <div class="relative overflow-hidden aspect-video bg-slate-900">
+                            <video src="${item.url}" class="object-cover w-full h-full opacity-90 group-hover:opacity-100" controls></video>
+                        </div>
+                    `;
+                } else {
+                    mediaHTML = `
+                        <div class="relative overflow-hidden aspect-video bg-slate-900 cursor-pointer" onclick="openLightbox('${item.url}')">
+                            <img src="${item.url}" alt="${item.title}" class="object-cover w-full h-full group-hover:scale-105 transition duration-300 opacity-90 group-hover:opacity-100">
+                        </div>
+                    `;
+                }
+
+                divBox.innerHTML = `
+                    ${mediaHTML}
+                    <div class="p-4 flex justify-between items-center bg-slate-800/80">
+                        <span class="text-sm font-medium text-slate-200 truncate pr-2" title="${item.title}">${item.title}</span>
+                        <button onclick="hapusFoto(${item.id})" class="text-xs text-red-400 hover:text-red-300 transition shrink-0">Hapus</button>
+                    </div>
+                `;
+                grid.appendChild(divBox);
+            });
+        }
+
+        function hapusFoto(id) {
+            if (confirm("Hapus file ini dari galeri?")) {
+                photos = photos.filter(p => p.id !== id);
+                localStorage.setItem('gallery_photos', JSON.stringify(photos));
+                renderPhotos();
+            }
+        }
+
+        function openLightbox(url) {
+            document.getElementById('lightboxImg').src = url;
+            document.getElementById('lightbox').classList.remove('hidden');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.add('hidden');
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
